@@ -47,9 +47,9 @@ button:disabled{opacity:.55;cursor:default}
 <p class="q">Ko ima adresu stranice može na svom računaru da isprobava lozinke koliko hoće, pa kratka ili česta lozinka ne štiti. Najsigurnije je da pritisnete „Predloži lozinku“ i zapišete ono što dobijete.</p>
 <form id="f" autocomplete="off">
 <label for="p1">Nova lozinka (najmanje 10 znakova)</label>
-<input type="password" id="p1" autocomplete="new-password" required minlength="10">
+<input type="password" id="p1" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required minlength="10">
 <label for="p2">Lozinka još jednom</label>
-<input type="password" id="p2" autocomplete="new-password" required minlength="10">
+<input type="password" id="p2" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required minlength="10">
 <label class="chk"><input type="checkbox" id="show"> prikaži lozinku dok kucam</label>
 <div class="row"><button type="button" class="sec" id="gen">Predloži lozinku</button><button type="submit" id="go">Napravi tekst za objavu</button></div>
 </form>
@@ -104,9 +104,10 @@ function weak(pw) {
   return ["password", "lozinka", "sifra", "šifra", "qwerty", "12345", "abcde", "protivgomile", "protiv gomile"].some(function (w) { return low.indexOf(w) >= 0; });
 }
 $("gen").addEventListener("click", function () {
-  var s = suggest(); $("p1").value = s; $("p2").value = s; reveal(true);
+  $("p1").value = suggest(); $("p2").value = ""; reveal(true);   // drugo polje ostaje prazno: prepisivanjem se proverava da je lozinka dobro zapisana
   $("res").classList.add("hidden"); $("out").value = "";
-  say("Predložena lozinka je upisana i vidi se u poljima. Zapišite je, pa pritisnite „Napravi tekst za objavu“.");
+  say("Predložena lozinka je u prvom polju. Zapišite je, pa je sa papira prepišite u drugo polje i pritisnite „Napravi tekst za objavu“.");
+  $("p2").focus();
 });
 $("f").addEventListener("submit", function (e) {
   e.preventDefault();
@@ -120,7 +121,7 @@ $("f").addEventListener("submit", function (e) {
   make(a).then(function (s) {
     $("out").value = s; $("res").classList.remove("hidden"); $("copied").textContent = "";
     $("p1").value = ""; $("p2").value = ""; reveal(false);
-    say("Gotovo. Kopirajte tekst ispod.", "ok");
+    say("Gotovo. Kopirajte tekst ispod. Na stranici se lozinka kuca tačno ovako kako ste je ovde upisali.", "ok");
   }).catch(function (err) { say("Nije uspelo: " + (err && err.message ? err.message : "nepoznata greška") + ".", "bad"); })
     .then(function () { $("go").disabled = false; });
 });
