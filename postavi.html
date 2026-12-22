@@ -46,11 +46,12 @@ button:disabled{opacity:.55;cursor:default}
 <p>Ovde vlasnik stranice bira lozinku. Lozinka ostaje u ovom pregledaču: nikuda se ne šalje i ne ulazi u tekst koji dobijete.</p>
 <p class="q">Ko ima adresu stranice može na svom računaru da isprobava lozinke koliko hoće, pa kratka ili česta lozinka ne štiti. Najsigurnije je da pritisnete „Predloži lozinku“ i zapišete ono što dobijete.</p>
 <form id="f" autocomplete="off">
-<label for="p1">Nova lozinka (najmanje 10 znakova)</label>
-<input type="password" id="p1" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required minlength="10">
+<label for="p1">Nova lozinka</label>
+<input type="password" id="p1" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required minlength="4">
 <label for="p2">Lozinka još jednom</label>
-<input type="password" id="p2" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required minlength="10">
+<input type="password" id="p2" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required minlength="4">
 <label class="chk"><input type="checkbox" id="show"> prikaži lozinku dok kucam</label>
+<label class="chk hidden" id="weakWrap"><input type="checkbox" id="weakOk"> razumem da se lako pogađa; želim ovu lozinku</label>
 <div class="row"><button type="button" class="sec" id="gen">Predloži lozinku</button><button type="submit" id="go">Napravi tekst za objavu</button></div>
 </form>
 <p id="msg" role="status" aria-live="polite"></p>
@@ -58,6 +59,7 @@ button:disabled{opacity:.55;cursor:default}
 <label for="out">Tekst za objavu</label>
 <textarea id="out" readonly></textarea>
 <div class="row"><button type="button" id="copy">Kopiraj tekst</button><span class="q" id="copied"></span></div>
+<p style="margin-top:14px">Oznaka ove lozinke: <strong id="tag"></strong>. Ista oznaka piše na dnu ulaza u stranicu kad lozinka počne da važi.</p>
 <p class="q" style="margin-top:14px">Ovaj tekst nalepite u razgovor u kome se stranica pravi. Lozinka u njemu ne piše, ali se na njemu mogu isprobavati pogađanja, kao i na samoj stranici; zato je važna duga lozinka. Lozinku zapišite: ne može se povratiti, može samo da se postavi nova.</p>
 </div>
 </main>
@@ -81,6 +83,11 @@ async function make(pw) {
   await crypto.subtle.unwrapKey("pkcs8", wpriv, pk, alg, {name: "ECDH", namedCurve: "P-256"}, false, ["deriveBits"]);   // provera da se otključava
   return ["PG7P1", ITER, b64u(salt), b64u(iv), b64u(wpriv), b64u(pub)].join(".");
 }
+async function tagOf(text) {   // prvih šest znakova otiska teksta; isto računa alat koji zaključava stranicu
+  var h = new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode(text))), s = "";
+  for (var i = 0; i < 3; i++) s += (h[i] < 16 ? "0" : "") + h[i].toString(16);
+  return s;
+}
 if (!(window.crypto && crypto.subtle && window.isSecureContext !== false)) {
   say("Ovaj pregledač ovde ne može da pravi ključeve. Otvorite stranicu preko njene https adrese u novijem pregledaču.", "bad");
   $("go").disabled = true;
@@ -100,11 +107,11 @@ function suggest() {   // pet izgovorljivih grupa od četiri slova: oko 64 bita,
 function weak(pw) {
   var low = pw.toLowerCase(), seen = {}, n = 0;
   for (var i = 0; i < pw.length; i++) if (!seen[pw[i]]) { seen[pw[i]] = 1; n++; }
-  if (/^\d+$/.test(pw) || n < 6) return true;
+  if (pw.length < 10 || /^\d+$/.test(pw) || n < 6) return true;
   return ["password", "lozinka", "sifra", "šifra", "qwerty", "12345", "abcde", "protivgomile", "protiv gomile"].some(function (w) { return low.indexOf(w) >= 0; });
 }
 $("gen").addEventListener("click", function () {
-  $("p1").value = suggest(); $("p2").value = ""; reveal(true);   // drugo polje ostaje prazno: prepisivanjem se proverava da je lozinka dobro zapisana
+  $("p1").value = suggest(); $("p2").value = ""; reveal(true); $("weakOk").checked = false; $("weakWrap").classList.add("hidden");   // drugo polje ostaje prazno: prepisivanjem se proverava da je lozinka dobro zapisana
   $("res").classList.add("hidden"); $("out").value = "";
   say("Predložena lozinka je u prvom polju. Zapišite je, pa je sa papira prepišite u drugo polje i pritisnite „Napravi tekst za objavu“.");
   $("p2").focus();
@@ -114,16 +121,27 @@ $("f").addEventListener("submit", function (e) {
   var a = $("p1").value, b = $("p2").value;
   $("res").classList.add("hidden"); $("out").value = "";
   if (a !== a.trim()) return say("Lozinka ne sme da počinje ni da se završava razmakom.", "bad");
-  if (a.length < 10) return say("Lozinka mora imati najmanje 10 znakova.", "bad");
+  if (a.length < 4) return say("Lozinka mora imati najmanje 4 znaka.", "bad");
   if (a !== b) return say("Dva upisa lozinke se razlikuju.", "bad");
-  if (weak(a)) return say("Ova lozinka se lako pogađa. Izaberite dužu i raznovrsniju, ili pritisnite „Predloži lozinku“.", "bad");
+  if (weak(a) && !$("weakOk").checked) {
+    $("weakWrap").classList.remove("hidden");
+    return say("Ova lozinka se lako pogađa jer je kratka ili česta: ko ima adresu stranice može da je pronađe isprobavanjem. Ako ipak želite baš nju, štiklirajte kućicu iznad i pritisnite dugme ponovo.", "bad");
+  }
   $("go").disabled = true; say("Pravim ključeve…");
   make(a).then(function (s) {
-    $("out").value = s; $("res").classList.remove("hidden"); $("copied").textContent = "";
-    $("p1").value = ""; $("p2").value = ""; reveal(false);
-    say("Gotovo. Kopirajte tekst ispod. Na stranici se lozinka kuca tačno ovako kako ste je ovde upisali.", "ok");
+    return tagOf(s).then(function (tg) {
+      $("out").value = s; $("tag").textContent = tg; $("res").classList.remove("hidden"); $("copied").textContent = "";
+      reveal(true);   // lozinka ostaje vidljiva, da se zapiše tačno onako kako je upisana
+      say("Gotovo. Lozinka je prikazana gore: na stranici se kuca tačno tako. Kopirajte tekst ispod.", "ok");
+    });
   }).catch(function (err) { say("Nije uspelo: " + (err && err.message ? err.message : "nepoznata greška") + ".", "bad"); })
     .then(function () { $("go").disabled = false; });
+});
+["p1", "p2"].forEach(function (id) {   // izmenjena lozinka više ne odgovara napravljenom tekstu
+  $(id).addEventListener("input", function () {
+    if (!$("res").classList.contains("hidden")) { $("res").classList.add("hidden"); $("out").value = ""; say(""); }
+    $("weakOk").checked = false; $("weakWrap").classList.add("hidden");
+  });
 });
 $("copy").addEventListener("click", function () {
   var o = $("out");
