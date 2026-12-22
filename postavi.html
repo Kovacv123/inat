@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#191919">
+<link rel="icon" href="data:,">
+<title>Protiv gomile – postavljanje lozinke</title>
+<style>
+@font-face{font-family:"Archivo Variable";font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;
+  src:url(fonts/archivo-latin-ext-wdth-normal.woff2) format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Archivo Variable";font-style:normal;font-display:swap;font-weight:100 900;font-stretch:62% 125%;
+  src:url(fonts/archivo-latin-wdth-normal.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light;--plane:#fff;--ink:#191919;--ink2:#666;--axis:#c2c2c2;--wash:rgba(11,11,11,.045);--mast:#191919;--mastink:#fff;--mastink2:#b9b9b9;--s1:#257de0;--down:#b3261e;--up:#006c10}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--plane:#191919;--ink:#efefef;--ink2:#9c9c9c;--axis:#474747;--wash:rgba(255,255,255,.06);--mast:#0b0b0b;--mastink:#efefef;--mastink2:#9c9c9c;--s1:#338ced;--down:#f08080;--up:#53c556}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:400 15px/1.5 "Archivo Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.mast{background:var(--mast);color:var(--mastink)}
+.mast div{max-width:620px;margin:0 auto;padding:14px 16px 13px}
+.mast h1{font-size:1.3rem;font-weight:800;font-stretch:125%;letter-spacing:-.012em;line-height:1.15;margin:0}
+.mast span{font-size:.9rem;color:var(--mastink2)}
+main{max-width:620px;margin:0 auto;padding:18px 16px 48px}
+p{margin:0 0 12px;max-width:62ch}
+.q{color:var(--ink2);font-size:.9rem}
+label{display:block;font-size:.88rem;color:var(--ink2);margin:14px 0 5px}
+input[type=password],input[type=text],textarea{width:100%;font:inherit;color:inherit;background:var(--plane);border:1px solid var(--axis);border-radius:9px;padding:10px 12px;min-height:44px}
+textarea{min-height:132px;font-size:.8rem;line-height:1.35;word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:16px}
+.chk{display:inline-flex;gap:8px;align-items:center;font-size:.9rem;color:var(--ink);margin:10px 0 0}
+button{font:inherit;border:1px solid var(--ink);background:var(--ink);color:var(--plane);border-radius:9px;padding:0 16px;min-height:42px;font-weight:650;cursor:pointer}
+button.sec{background:transparent;color:var(--ink);border-color:var(--axis);font-weight:400}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+#msg{min-height:1.5em;margin:12px 0 0;font-weight:600}
+#msg.bad{color:var(--down)}#msg.ok{color:var(--up)}
+#out{margin-top:8px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header class="mast"><div><h1>Protiv gomile</h1><span>postavljanje lozinke za stranicu</span></div></header>
+<main>
+<p>Ovde vlasnik stranice bira lozinku. Lozinka ostaje u ovom pregledaču: nikuda se ne šalje i ne ulazi u tekst koji dobijete.</p>
+<p class="q">Ko ima adresu stranice može na svom računaru da isprobava lozinke koliko hoće, pa kratka ili česta lozinka ne štiti. Najsigurnije je da pritisnete „Predloži lozinku“ i zapišete ono što dobijete.</p>
+<form id="f" autocomplete="off">
+<label for="p1">Nova lozinka (najmanje 10 znakova)</label>
+<input type="password" id="p1" autocomplete="new-password" required minlength="10">
+<label for="p2">Lozinka još jednom</label>
+<input type="password" id="p2" autocomplete="new-password" required minlength="10">
+<label class="chk"><input type="checkbox" id="show"> prikaži lozinku dok kucam</label>
+<div class="row"><button type="button" class="sec" id="gen">Predloži lozinku</button><button type="submit" id="go">Napravi tekst za objavu</button></div>
+</form>
+<p id="msg" role="status" aria-live="polite"></p>
+<div id="res" class="hidden">
+<label for="out">Tekst za objavu</label>
+<textarea id="out" readonly></textarea>
+<div class="row"><button type="button" id="copy">Kopiraj tekst</button><span class="q" id="copied"></span></div>
+<p class="q" style="margin-top:14px">Ovaj tekst nalepite u razgovor u kome se stranica pravi. Lozinka u njemu ne piše, ali se na njemu mogu isprobavati pogađanja, kao i na samoj stranici; zato je važna duga lozinka. Lozinku zapišite: ne može se povratiti, može samo da se postavi nova.</p>
+</div>
+</main>
+<script>
+(function () {
+"use strict";
+var ITER = 600000, te = new TextEncoder();
+function $(id) { return document.getElementById(id); }
+function b64u(buf) { var a = new Uint8Array(buf), s = ""; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function say(t, c) { var m = $("msg"); m.textContent = t; m.className = c || ""; }
+/* Par ključeva nastaje ovde. Privatni ključ se zaključava lozinkom (PBKDF2-SHA-256, 600.000 koraka, AES-256-GCM),
+   javni ide uz njega. Stranica se posle šifruje tako da je otvara samo onaj ko lozinkom otključa privatni ključ. */
+async function make(pw) {
+  var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  var kp = await crypto.subtle.generateKey({name: "ECDH", namedCurve: "P-256"}, true, ["deriveBits"]);
+  var base = await crypto.subtle.importKey("raw", te.encode(pw.normalize("NFKC")), "PBKDF2", false, ["deriveKey"]);
+  var pk = await crypto.subtle.deriveKey({name: "PBKDF2", salt: salt, iterations: ITER, hash: "SHA-256"}, base, {name: "AES-GCM", length: 256}, false, ["wrapKey", "unwrapKey"]);
+  var alg = {name: "AES-GCM", iv: iv, additionalData: te.encode("pg7-wrap-v1")};
+  var wpriv = await crypto.subtle.wrapKey("pkcs8", kp.privateKey, pk, alg);
+  var pub = await crypto.subtle.exportKey("spki", kp.publicKey);
+  await crypto.subtle.unwrapKey("pkcs8", wpriv, pk, alg, {name: "ECDH", namedCurve: "P-256"}, false, ["deriveBits"]);   // provera da se otključava
+  return ["PG7P1", ITER, b64u(salt), b64u(iv), b64u(wpriv), b64u(pub)].join(".");
+}
+if (!(window.crypto && crypto.subtle && window.isSecureContext !== false)) {
+  say("Ovaj pregledač ovde ne može da pravi ključeve. Otvorite stranicu preko njene https adrese u novijem pregledaču.", "bad");
+  $("go").disabled = true;
+}
+function reveal(on) { $("show").checked = on; var t = on ? "text" : "password"; $("p1").type = t; $("p2").type = t; }
+$("show").addEventListener("change", function () { reveal(this.checked); });
+function pick(n) {   // nasumičan broj 0..n-1 bez pristrasnosti
+  var lim = 256 - 256 % n, b = new Uint8Array(1);
+  do { crypto.getRandomValues(b); } while (b[0] >= lim);
+  return b[0] % n;
+}
+function suggest() {   // pet izgovorljivih grupa od četiri slova: oko 64 bita, lako se kuca i diktira
+  var C = "bcdfghjklmnprstvz", V = "aeiou", out = [];
+  for (var i = 0; i < 5; i++) out.push(C[pick(17)] + V[pick(5)] + C[pick(17)] + V[pick(5)]);
+  return out.join("-");
+}
+function weak(pw) {
+  var low = pw.toLowerCase(), seen = {}, n = 0;
+  for (var i = 0; i < pw.length; i++) if (!seen[pw[i]]) { seen[pw[i]] = 1; n++; }
+  if (/^\d+$/.test(pw) || n < 6) return true;
+  return ["password", "lozinka", "sifra", "šifra", "qwerty", "12345", "abcde", "protivgomile", "protiv gomile"].some(function (w) { return low.indexOf(w) >= 0; });
+}
+$("gen").addEventListener("click", function () {
+  var s = suggest(); $("p1").value = s; $("p2").value = s; reveal(true);
+  $("res").classList.add("hidden"); $("out").value = "";
+  say("Predložena lozinka je upisana i vidi se u poljima. Zapišite je, pa pritisnite „Napravi tekst za objavu“.");
+});
+$("f").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var a = $("p1").value, b = $("p2").value;
+  $("res").classList.add("hidden"); $("out").value = "";
+  if (a !== a.trim()) return say("Lozinka ne sme da počinje ni da se završava razmakom.", "bad");
+  if (a.length < 10) return say("Lozinka mora imati najmanje 10 znakova.", "bad");
+  if (a !== b) return say("Dva upisa lozinke se razlikuju.", "bad");
+  if (weak(a)) return say("Ova lozinka se lako pogađa. Izaberite dužu i raznovrsniju, ili pritisnite „Predloži lozinku“.", "bad");
+  $("go").disabled = true; say("Pravim ključeve…");
+  make(a).then(function (s) {
+    $("out").value = s; $("res").classList.remove("hidden"); $("copied").textContent = "";
+    $("p1").value = ""; $("p2").value = ""; reveal(false);
+    say("Gotovo. Kopirajte tekst ispod.", "ok");
+  }).catch(function (err) { say("Nije uspelo: " + (err && err.message ? err.message : "nepoznata greška") + ".", "bad"); })
+    .then(function () { $("go").disabled = false; });
+});
+$("copy").addEventListener("click", function () {
+  var o = $("out");
+  var done = function () { $("copied").textContent = "Kopirano."; }, manual = function () { o.focus(); o.select(); $("copied").textContent = "Označeno; kopirajte ručno."; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.value).then(done, manual); else manual();
+});
+})();
+</script>
+</body>
+</html>
